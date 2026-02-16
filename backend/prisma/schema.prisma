@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               Int                @id @default(autoincrement())
+  email            String             @unique
+  username         String             @unique
+  passwordHash     String             @map("password_hash")
+  firstName        String             @map("first_name")
+  lastName         String             @map("last_name")
+  address          String
+  isActive         Boolean            @default(false) @map("is_active")
+  activationToken  String?            @unique @map("activation_token")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+  videos           Video[]
+  comments         Comment[]
+  watchParties     WatchParty[]
+  partyMemberships WatchPartyMember[]
+
+  @@map("users")
+}
+
+model Video {
+  id            Int       @id @default(autoincrement())
+  title         String
+  description   String
+  tags          String[]
+  thumbnailPath String    @map("thumbnail_path")
+  videoPath     String    @map("video_path")
+  viewCount     Int       @default(0) @map("view_count")
+  latitude      Float?
+  longitude     Float?
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  userId        Int       @map("user_id")
+  user          User      @relation(fields: [userId], references: [id])
+  comments      Comment[]
+
+  @@index([createdAt(sort: Desc)])
+  @@map("videos")
+}
+
+model Comment {
+  id        Int      @id @default(autoincrement())
+  text      String
+  createdAt DateTime @default(now()) @map("created_at")
+  userId    Int      @map("user_id")
+  user      User     @relation(fields: [userId], references: [id])
+  videoId   Int      @map("video_id")
+  video     Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@index([videoId, createdAt(sort: Desc)])
+  @@map("comments")
+}
+
+model WatchParty {
+  id             Int                @id @default(autoincrement())
+  roomCode       String             @unique @map("room_code")
+  isActive       Boolean            @default(true) @map("is_active")
+  createdAt      DateTime           @default(now()) @map("created_at")
+  creatorId      Int                @map("creator_id")
+  creator        User               @relation(fields: [creatorId], references: [id])
+  currentVideoId Int?               @map("current_video_id")
+  members        WatchPartyMember[]
+
+  @@map("watch_parties")
+}
+
+model WatchPartyMember {
+  id           Int        @id @default(autoincrement())
+  joinedAt     DateTime   @default(now()) @map("joined_at")
+  userId       Int        @map("user_id")
+  user         User       @relation(fields: [userId], references: [id])
+  watchPartyId Int        @map("watch_party_id")
+  watchParty   WatchParty @relation(fields: [watchPartyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, watchPartyId])
+  @@map("watch_party_members")
+}
